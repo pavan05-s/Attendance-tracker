@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClassPulse | Attendance Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="theme-light">
+    <div class="noise-overlay" aria-hidden="true"></div>
+    <header class="primary-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CP</div>
+        <div>
+          <p class="brand-label">ClassPulse</p>
+          <small>Realtime Attendance Intelligence</small>
+        </div>
+      </div>
+      <nav class="primary-nav" aria-label="Main navigation" id="primaryNav">
+        <button class="nav-pill active" data-route="home">Overview</button>
+        <button class="nav-pill" data-route="student">Student</button>
+        <button class="nav-pill" data-route="teacher">Teacher</button>
+        <button class="nav-pill" data-route="admin">Admin</button>
+        <button class="nav-pill" data-route="analytics">Analytics</button>
+      </nav>
+      <div class="header-actions">
+        <div class="session-indicator" id="sessionIndicator">Guest mode</div>
+        <button class="chip ghost" id="geoCheckBtn">
+          <span class="dot" aria-hidden="true"></span> Geo/IP check
+        </button>
+        <label class="theme-toggle" aria-label="Toggle dark mode">
+          <input type="checkbox" id="themeToggle" />
+          <span></span>
+        </label>
+        <button class="chip ghost hidden" id="resetSessionBtn">Reset session</button>
+      </div>
+    </header>
+
+    <main id="appRoot">
+      <section class="hero-card" data-route-view="home">
+        <div class="hero-text">
+          <p class="eyebrow">Modern · Fast · Trusted</p>
+          <h1>Every class pulse, captured with certainty.</h1>
+          <p>
+            Teacher-controlled windows, student-first experience, admin-grade
+            auditing, and Google Sheets durability—all wrapped in a single-page
+            workflow.
+          </p>
+          <div class="cta-row">
+            <button class="btn primary" data-route="teacher">
+              Start attendance
+            </button>
+            <button class="btn outline" data-route="student">
+              Student dashboard
+            </button>
+          </div>
+        </div>
+        <ul class="hero-stats">
+          <li>
+            <p class="label">Avg. check-in</p>
+            <p class="value">2.4s</p>
+          </li>
+          <li>
+            <p class="label">Offline tolerance</p>
+            <p class="value">45min</p>
+          </li>
+          <li>
+            <p class="label">Sheets sync</p>
+            <p class="value success">Auto</p>
+          </li>
+          <li>
+            <p class="label">QR fallback</p>
+            <p class="value">Yes</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel-grid" data-route-view="home">
+        <article class="card auth-card">
+          <header>
+            <h2>Role access</h2>
+            <p>JWT-like session stubs for demo / front-end only</p>
+          </header>
+          <div class="auth-tabs" role="tablist">
+            <button class="tab active" data-role-tab="student">Student</button>
+            <button class="tab" data-role-tab="teacher">Teacher</button>
+            <button class="tab" data-role-tab="admin">Admin</button>
+          </div>
+          <div class="tab-panels">
+            <form class="auth-form active" data-role-form="student">
+              <label>
+                Register number
+                <input type="text" name="register" required placeholder="STU-101" />
+              </label>
+              <label>
+                Password
+                <input type="password" name="password" required placeholder="••••••••" />
+              </label>
+              <button class="btn primary" type="submit">Login as Student</button>
+            </form>
+            <form class="auth-form" data-role-form="teacher">
+              <label>
+                Faculty ID
+                <input type="text" name="register" required placeholder="TCR-5001" />
+              </label>
+              <label>
+                Password
+                <input type="password" required placeholder="••••••••" />
+              </label>
+              <button class="btn primary" type="submit">Login as Teacher</button>
+            </form>
+            <form class="auth-form" data-role-form="admin">
+              <label>
+                Admin ID
+                <input type="text" name="register" required placeholder="ADM-900" />
+              </label>
+              <label>
+                Password
+                <input type="password" required placeholder="••••••••" />
+              </label>
+              <button class="btn primary" type="submit">Login as Admin</button>
+            </form>
+          </div>
+        </article>
+
+        <article class="card status-card">
+          <header>
+            <h2>Realtime status</h2>
+            <p class="status-pill" id="sessionStatus">Idle</p>
+          </header>
+          <div class="status-body">
+            <div>
+              <p class="label">Active period</p>
+              <p id="activePeriodLabel">None</p>
+            </div>
+            <div>
+              <p class="label">Timer</p>
+              <p id="sessionTimer">00:00</p>
+            </div>
+            <div>
+              <p class="label">Pending sync</p>
+              <p id="queueCount">0</p>
+            </div>
+            <button class="btn soft" id="syncNowBtn">Sync queued</button>
+            <button class="btn outline" id="stopSessionBtn" disabled>Stop window</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Student dashboard -->
+      <section class="role-section hidden" data-route-view="student">
+        <header class="section-header">
+          <h2>Student pulse</h2>
+          <p>Focus on what's next—ClassPulse does the tracking.</p>
+        </header>
+        <div class="grid three">
+          <article class="card highlight">
+            <h3>Upcoming period</h3>
+            <p id="studentUpcoming">--</p>
+            <small id="studentUpcomingTime"></small>
+          </article>
+          <article class="card highlight">
+            <h3>Streak</h3>
+            <p id="studentStreak">0 days</p>
+            <small>Keep momentum alive</small>
+          </article>
+          <article class="card highlight">
+            <h3>Monthly score</h3>
+            <p id="studentMonthly">0%</p>
+            <small id="studentMonthlyTrend"></small>
+          </article>
+        </div>
+
+        <div class="card attendance-card">
+          <div>
+            <p class="eyebrow">Live attendance window</p>
+            <h3 id="studentLiveSubject">Waiting for teacher...</h3>
+            <p id="studentTimerLabel">--:--</p>
+          </div>
+          <button class="btn primary lg" id="markPresentBtn" disabled>
+            Mark me present
+          </button>
+        </div>
+
+        <div class="card calendar-card">
+          <header>
+            <div>
+              <p class="eyebrow">Calendar</p>
+              <h3>Attendance view</h3>
+            </div>
+            <div class="legend">
+              <span class="dot present"></span> Present
+              <span class="dot absent"></span> Absent
+              <span class="dot late"></span> Late
+            </div>
+          </header>
+          <div id="calendarGrid" class="calendar-grid" role="grid"></div>
+        </div>
+      </section>
+
+      <!-- Teacher dashboard -->
+      <section class="role-section hidden" data-route-view="teacher">
+        <header class="section-header">
+          <h2>Teacher cockpit</h2>
+          <p>Trigger attendance windows in one click, watch responses flow.</p>
+        </header>
+        <div class="card">
+          <header class="table-header">
+            <div>
+              <p class="eyebrow">Periods</p>
+              <h3>Today’s timetable</h3>
+            </div>
+            <div>
+              <label>
+                Duration (min)
+                <input type="number" id="sessionDuration" value="10" min="1" max="60" />
+              </label>
+            </div>
+          </header>
+          <table class="data-table" aria-label="Teacher timetable">
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Subject</th>
+                <th>Time</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="teacherTimetable"></tbody>
+          </table>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <header>
+              <h3>Manual corrections</h3>
+              <p>Override individual attendance quickly.</p>
+            </header>
+            <form id="manualCorrectionForm" class="inline-form">
+              <input type="text" name="studentId" placeholder="Student ID" required />
+              <input type="text" name="periodId" placeholder="Period ID" required />
+              <select name="status">
+                <option value="Present">Present</option>
+                <option value="Late">Late</option>
+                <option value="Absent">Absent</option>
+              </select>
+              <button class="btn soft" type="submit">Apply</button>
+            </form>
+          </article>
+          <article class="card">
+            <header>
+              <h3>QR fallback</h3>
+              <p>Let students scan when devices fail.</p>
+            </header>
+            <div class="qr-preview" id="qrPreview">QR payload ready</div>
+            <button class="btn outline" id="qrModalTrigger">Show QR</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- Admin dashboard -->
+      <section class="role-section hidden" data-route-view="admin">
+        <header class="section-header">
+          <h2>Admin control</h2>
+          <p>Manage rosters, timetables, exports, and audits.</p>
+        </header>
+        <div class="grid two">
+          <article class="card">
+            <header>
+              <h3>Students</h3>
+              <p>Add or remove learners.</p>
+            </header>
+            <form id="studentForm" class="stack-form">
+              <input type="text" name="id" placeholder="Student ID" required />
+              <input type="text" name="name" placeholder="Student name" required />
+              <input type="email" name="email" placeholder="Email" required />
+              <button class="btn primary" type="submit">Add student</button>
+            </form>
+            <ul id="studentList" class="pill-list"></ul>
+          </article>
+          <article class="card">
+            <header>
+              <h3>Timetable</h3>
+              <p>6-period default · CSV upload ready</p>
+            </header>
+            <form id="periodForm" class="stack-form">
+              <input type="text" name="periodId" placeholder="Period ID" required />
+              <input type="text" name="subject" placeholder="Subject" required />
+              <input type="time" name="startTime" value="10:00" />
+              <input type="time" name="endTime" value="10:45" />
+              <button class="btn primary" type="submit">Add period</button>
+            </form>
+            <label class="csv-upload">
+              <span>Upload CSV</span>
+              <input type="file" id="timetableCsv" accept=".csv" />
+            </label>
+            <ul id="adminPeriodList" class="pill-list"></ul>
+          </article>
+        </div>
+        <article class="card wide">
+          <header class="table-header">
+            <div>
+              <p class="eyebrow">Attendance</p>
+              <h3>Records & exports</h3>
+            </div>
+            <div class="export-buttons">
+              <button class="btn outline" id="exportCsvBtn">Export CSV</button>
+              <button class="btn soft" id="exportPdfBtn">Export PDF</button>
+            </div>
+          </header>
+          <table class="data-table" aria-label="Attendance records">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Period</th>
+                <th>Student</th>
+                <th>Status</th>
+                <th>Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody"></tbody>
+          </table>
+        </article>
+      </section>
+
+      <!-- Analytics dashboard -->
+      <section class="role-section hidden" data-route-view="analytics">
+        <header class="section-header">
+          <h2>Analytics</h2>
+          <p>Monthly performance heatmaps & leaderboards.</p>
+        </header>
+        <div class="grid three">
+          <article class="card">
+            <h3>Monthly performance</h3>
+            <canvas id="monthlyChart" width="320" height="220" aria-label="Monthly chart"></canvas>
+          </article>
+          <article class="card">
+            <h3>Streak leaderboard</h3>
+            <ol id="streakLeaderboard" class="leaderboard"></ol>
+          </article>
+          <article class="card">
+            <h3>Subject absence heatmap</h3>
+            <div id="heatmapGrid" class="heatmap-grid"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- QR modal -->
+    <section class="modal" id="qrModal" aria-hidden="true" role="dialog" aria-labelledby="qrModalTitle">
+      <div class="modal-content">
+        <header>
+          <h3 id="qrModalTitle">In-class QR verification</h3>
+          <button class="icon-btn" data-close-modal>&times;</button>
+        </header>
+        <p>Scan to confirm you're in the room. Auto-refreshes with every session.</p>
+        <div class="qr-large" id="qrModalContent">QR payload ready</div>
+        <button class="btn soft" data-close-modal>Close</button>
+      </div>
+    </section>
+
+    <!-- Attendance edit modal -->
+    <section
+      class="modal"
+      id="attendanceModal"
+      aria-hidden="true"
+      role="dialog"
+      aria-labelledby="attendanceModalTitle"
+    >
+      <div class="modal-content">
+        <header>
+          <h3 id="attendanceModalTitle">Edit attendance</h3>
+          <button class="icon-btn" data-close-modal>&times;</button>
+        </header>
+        <p class="muted" id="editStudentLabel">Student</p>
+        <p class="muted" id="editPeriodLabel">Period</p>
+        <form id="attendanceEditForm" class="stack-form">
+          <label>
+            Status
+            <select id="editStatus" name="status">
+              <option value="Present">Present</option>
+              <option value="Late">Late</option>
+              <option value="Absent">Absent</option>
+            </select>
+          </label>
+          <label>
+            Notes
+            <textarea id="editNotes" name="notes" placeholder="Optional notes"></textarea>
+          </label>
+          <div class="modal-actions">
+            <button class="btn primary" type="submit">Save changes</button>
+            <button class="btn soft" type="button" data-close-modal>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Notifications tray -->
+    <div class="toast-stack" aria-live="polite" aria-atomic="true" id="toastStack"></div>
+
+    <script src="./sheets.js" defer></script>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
+
